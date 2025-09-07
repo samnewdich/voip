@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Postgrad Admission — Applicant Portal</title>
+<style>
+  :root{
+    --bg:#0f1724; /* dark blue */
+    --card:#0b1220;
+    --muted:#94a3b8;
+    --accent:#7c5cff;
+    --accent-2:#ff8a65;
+    --glass: rgba(255,255,255,0.03);
+    --glass-2: rgba(255,255,255,0.04);
+    --success:#22c55e;
+    --danger:#ef4444;
+    --radius:14px;
+    --maxw:1100px;
+    --gap:1.2rem;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%; margin:0; background:linear-gradient(180deg,#071029 0%, #081128 60%); color:#e6eef8; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale}
+  .wrap{max-width:var(--maxw); margin:2.2rem auto; padding:1.6rem; display:grid; gap:var(--gap)}
+  header{display:flex; align-items:center; justify-content:space-between; gap:1rem;}
+  .brand{display:flex; align-items:center; gap:0.9rem;}
+  .logo{width:48px; height:48px; border-radius:12px; background:linear-gradient(135deg,var(--accent),#5b3bff); display:grid; place-items:center; font-weight:700; color:white; box-shadow:0 6px 18px rgba(92,50,255,0.18)}
+  h1{font-size:1.2rem; margin:0}
+  p.lead{margin:0; color:var(--muted); font-size:0.95rem}
+  nav{display:flex; gap:0.6rem;}
+  button, .btn {appearance:none; border:0; outline:0; cursor:pointer; border-radius:10px; padding:0.6rem 0.9rem; font-weight:600;}
+  .btn-primary{background:linear-gradient(90deg,var(--accent),#5b3bff); color:white; box-shadow:0 8px 30px rgba(92,50,255,0.12)}
+  .btn-ghost{background:transparent; color:var(--muted); border:1px solid rgba(255,255,255,0.04); padding:0.5rem 0.75rem}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:var(--radius); padding:1.2rem; box-shadow:0 8px 30px rgba(2,6,23,0.6); border:1px solid rgba(255,255,255,0.03)}
+  .grid-2{display:grid; grid-template-columns: 1fr 360px; gap:1rem}
+  .form{display:grid; gap:0.9rem}
+  label{font-size:0.85rem; color:var(--muted)}
+  input[type="text"], input[type="email"], input[type="password"], textarea, select, input[type="datetime-local"] {
+    background:var(--glass); border:1px solid rgba(255,255,255,0.04); color:inherit; padding:0.7rem; border-radius:10px; font-size:0.95rem; width:100%;
+  }
+  textarea{min-height:120px; resize:vertical}
+  .muted{color:var(--muted); font-size:0.9rem}
+  .small{font-size:0.85rem; color:var(--muted)}
+  .center {text-align:center}
+
+  /* Dashboard layout */
+  .dash-grid{display:grid; grid-template-columns: repeat(3,1fr); gap:1rem}
+  .stat{padding:0.9rem; border-radius:12px; background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.02)}
+  .stat h3{margin:0; font-size:1.4rem}
+  .stat p{margin:0; color:var(--muted); font-size:0.85rem}
+
+  /* Interview area */
+  .interview-area{display:grid; gap:1rem; grid-template-columns: 1fr 360px}
+  video{width:100%; border-radius:10px; background:#000}
+  .video-grid{display:grid; grid-template-columns:1fr 1fr; gap:0.6rem}
+  .transcript{height:280px; overflow:auto; background:var(--glass-2); padding:0.8rem; border-radius:10px; font-size:0.95rem; color:#dbeafe; border:1px solid rgba(255,255,255,0.02)}
+  .transcript p{margin:0 0 0.8rem 0; line-height:1.4}
+
+  footer{display:flex; justify-content:space-between; align-items:center; color:var(--muted); padding-top:1rem; border-top:1px dashed rgba(255,255,255,0.02)}
+  .hidden{display:none}
+
+  /* Responsive */
+  @media (max-width:980px){
+    .grid-2, .interview-area{grid-template-columns:1fr}
+    .dash-grid{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:640px){
+    .dash-grid{grid-template-columns:1fr}
+    .brand h1{font-size:1rem}
+  }
+
+  /* little pills */
+  .pill{display:inline-block; padding:0.35rem 0.6rem; border-radius:999px; font-size:0.82rem}
+  .pill.pending{background:rgba(255,165,0,0.12); color:#ffb86b; border:1px solid rgba(255,165,0,0.06)}
+  .pill.approved{background:rgba(34,197,94,0.08); color:var(--success); border:1px solid rgba(34,197,94,0.06)}
+  .pill.rejected{background:rgba(239,68,68,0.08); color:var(--danger); border:1px solid rgba(239,68,68,0.06)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">PG</div>
+        <div>
+          <h1>Postgrad Admission Portal</h1>
+          <p class="lead">Apply • Schedule • Attend interviews — all online</p>
+        </div>
+      </div>
+
+      <nav>
+        <button id="btnLogout" class="btn btn-ghost hidden">Logout</button>
+        <button id="btnProfile" class="btn btn-ghost hidden">My Profile</button>
+        <button id="btnLogin" class="btn btn-primary">Login / Register</button>
+      </nav>
+    </header>
+
+    <!-- Main content -->
+    <main>
+      <!-- Registration/Login Modal -->
+      <section id="authModal" class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 id="authTitle">Welcome — Create an account</h2>
+          <small class="small muted">Client-side demo. Replace with backend calls.</small>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1rem;">
+          <form id="registerForm" class="form">
+            <label>Full Name</label>
+            <input id="reg_name" type="text" required placeholder="e.g. Jane Doe">
+            <label>Email</label>
+            <input id="reg_email" type="email" required placeholder="example@mail.com">
+            <label>Password</label>
+            <input id="reg_password" type="password" required placeholder="min 6 characters">
+            <button onclick="regForm()" type="submit" class="btn btn-primary">Create Account</button>
+          </form>
+
+          <form id="loginForm" class="form">
+            <label>Email</label>
+            <input id="login_email" type="email" required placeholder="example@mail.com">
+            <label>Password</label>
+            <input id="login_password" type="password" required placeholder="your password">
+            <button onclick="logForm()" type="submit" class="btn btn-ghost">Login</button>
+            <p class="small muted center">Or use the <strong>Register</strong> panel to create an account.</p>
+          </form>
+        </div>
+      </section>
+
+      <!-- Dashboard (hidden initially) -->
+      <section id="dashboard" class="hidden">
+        <div style="display:flex; gap:1rem; align-items:center; justify-content:space-between;">
+          <h2>Applicant Dashboard</h2>
+          <div class="small muted">Signed in as <strong id="userName">You</strong></div>
+        </div>
+
+        <div class="grid-2" style="margin-top:1rem;">
+          <div>
+            <div class="card" style="margin-bottom:1rem;">
+              <h3 style="margin-top:0">Application</h3>
+              <p class="small muted">Submit your postgraduate application here.</p>
+
+              <form id="applicationForm" class="form" style="margin-top:1rem;">
+                <label>Program / Course</label>
+                <input id="course" type="text" placeholder="e.g. MSc Computer Science" required>
+                <label>Personal Statement</label>
+                <textarea id="statement" placeholder="Why do you want to join this programme?" required></textarea>
+
+                <label>Upload CV / Transcript (PDF)</label>
+                <input onclick="docup()" id="docUpload" type="file" accept=".pdf,.doc,.docx" required>
+                <div id="filePreview" class="small muted">No file selected</div>
+
+                <div style="display:flex; gap:0.6rem; margin-top:0.6rem;">
+                  <button onclick="appliForm()" type="submit" class="btn btn-primary">Submit Application</button>
+                  <button onclick="saveDraft()" id="btnSaveDraft" type="button" class="btn btn-ghost">Save Draft</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3 style="margin-top:0">Schedule Interview</h3>
+              <p class="small muted">When your application is processed, schedule an interview time.</p>
+              <form id="scheduleForm" class="form" style="margin-top:1rem;">
+                <label>Preferred Date & Time</label>
+                <input id="sched_datetime" type="datetime-local" required>
+                <label>Timezone (for demo)</label>
+                <select id="timezone">
+                  <option value="Africa/Lagos">Africa/Lagos (WAT)</option>
+                  <option value="UTC">UTC</option>
+                </select>
+                <button onclick="schedForm()" type="submit" class="btn btn-primary">Request Interview</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right column -->
+          <aside>
+            <div class="card">
+              <h3 style="margin-top:0">Status</h3>
+              <p class="small muted">Your application & interview status</p>
+              <div style="margin-top:1rem;">
+                <div class="stat"><h3 id="statStatus">Not Submitted</h3><p id="statDetail" class="muted">No active application</p></div>
+                <div style="height:0.6rem"></div>
+                <div class="stat"><h3 id="statInterview">No Interview</h3><p class="muted" id="statInterviewDetail">—</p></div>
+                <div style="height:0.6rem"></div>
+                <div class="stat"><h3 id="statTranscript">—</h3><p class="muted">Transcription available after interview</p></div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:1rem;">
+              <h3 style="margin-top:0">Quick Actions</h3>
+              <div style="display:flex; flex-direction:column; gap:0.6rem; margin-top:0.8rem;">
+                <!--<a href="interview-old.php?role=applicant&id=123"><button class="btn btn-primary">Join Interview</button></a>-->
+                <button id="btnJoinInterview" onclick="btnJoinInt()" class="btn btn-primary" disabled>Join Interview</button>
+                <button id="btnViewTranscript" onclick="btnViewTrans()" class="btn btn-ghost" disabled>View Transcript</button>
+                <button id="btnDownloadApp" onclick="btnDownloadA()" class="btn btn-ghost">Download Application (PDF)</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Interview Room -->
+      <section id="interviewRoom" class="card hidden" style="margin-top:1rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h2 style="margin:0">Interview Room</h2>
+            <p class="small muted" id="interviewMeta">Interview scheduled: —</p>
+          </div>
+          <div>
+            <button onclick="btnEndC()" id="btnEndCall" class="btn btn-ghost">End Call</button>
+          </div>
+        </div>
+
+        <div class="interview-area" style="margin-top:1rem;">
+          <div>
+            <div class="video-grid">
+              <div>
+                <h4 class="small muted">You</h4>
+                <video id="localVideo" autoplay muted playsinline></video>
+              </div>
+              <div>
+                <h4 class="small muted">Interviewer</h4>
+                <video id="remoteVideo" autoplay playsinline></video>
+              </div>
+            </div>
+
+            <div style="margin-top:0.8rem;">
+              <button id="btnStartSpeech" onclick="btnStartSp()" class="btn btn-primary">Start Live Transcription</button>
+              <button id="btnStopSpeech" onclick="btnStopSp()" class="btn btn-ghost" disabled>Stop Transcription</button>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="small muted">Live Transcript</h3>
+            <div id="transcriptBox" class="transcript">
+              <p id="transcriptEmpty" class="muted">Transcript will appear here when the interview starts.</p>
+            </div>
+            <div style="margin-top:0.8rem;">
+              <button id="btnSaveTranscript" onclick="btnSaveTrans()" class="btn btn-primary" disabled>Save Transcript</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="small muted">University Demo — Postgraduate Admission System</div>
+      <div class="small muted">Built with WebRTC &amp; Speech APIs</div>
+    </footer>
+  </div>
+
+<script>
+/* ==========================
+   Applicant Portal (Vanilla JS)
+   - Replace localStorage usage with backend AJAX calls
+   - Comments show where to integrate PHP endpoints
+   ========================== */
+
+const state = {
+  user: null,
+  application: null,
+  interview: null,
+  transcript: null,
+  mediaStream: null,
+  recognition: null,
+  recognizing: false
+};
+
+/* -------------------------
+   Helpers & DOM refs
+   ------------------------- */
+const $ = id => document.getElementById(id);
+
+const authModal = $('authModal');
+const registerForm = $('registerForm');
+const loginForm = $('loginForm');
+const dashboard = $('dashboard');
+const btnLogin = $('btnLogin');
+const btnLogout = $('btnLogout');
+const btnProfile = $('btnProfile');
+
+const applicationForm = $('applicationForm');
+const docUpload = $('docUpload');
+const filePreview = $('filePreview');
+
+const scheduleForm = $('scheduleForm');
+const btnJoinInterview = $('btnJoinInterview');
+const btnViewTranscript = $('btnViewTranscript');
+const btnDownloadApp = $('btnDownloadApp');
+
+const interviewRoom = $('interviewRoom');
+const btnEndCall = $('btnEndCall');
+const localVideo = $('localVideo');
+const remoteVideo = $('remoteVideo');
+const transcriptBox = $('transcriptBox');
+const transcriptEmpty = $('transcriptEmpty');
+const btnStartSpeech = $('btnStartSpeech');
+const btnStopSpeech = $('btnStopSpeech');
+const btnSaveTranscript = $('btnSaveTranscript');
+
+const userName = $('userName');
+const statStatus = $('statStatus');
+const statDetail = $('statDetail');
+const statInterview = $('statInterview');
+const statInterviewDetail = $('statInterviewDetail');
+const statTranscript = $('statTranscript');
+const interviewMeta = $('interviewMeta');
+
+/* -------------------------
+   Initialization
+   ------------------------- */
+function init(){
+  // Load from localStorage (demo)
+  const savedUser = localStorage.getItem('pg_user');
+  const savedApp = localStorage.getItem('pg_application');
+  const savedInterview = localStorage.getItem('pg_interview');
+  const savedTranscript = localStorage.getItem('pg_transcript');
+
+  if(savedUser){
+    state.user = JSON.parse(savedUser);
+    userLoggedIn();
+  }
+  if(savedApp) state.application = JSON.parse(savedApp);
+  if(savedInterview) state.interview = JSON.parse(savedInterview);
+  if(savedTranscript) state.transcript = JSON.parse(savedTranscript);
+
+  refreshUI();
+}
+init();
+
+/* -------------------------
+   Authentication (client-side demo)
+   Replace with POST /api/register and POST /api/login to your PHP backend
+   ------------------------- */
+   function regForm(){
+    event.preventDefault();
+    const name = document.getElementById('reg_name').value.trim();
+    const email = document.getElementById('reg_email').value.trim();
+    const pass = document.getElementById('reg_password').value.trim();
+
+    if(!name || !email || !pass){ alert('Fill all fields'); return; }
+
+    // Demo: save to localStorage (replace with fetch to backend)
+    state.user = {name, email};
+    localStorage.setItem('pg_user', JSON.stringify(state.user));
+    alert('Account created (demo).');
+    userLoggedIn();
+   }
+
+   /*
+registerForm.addEventListener('submit', e=>{
+  e.preventDefault();
+  const name = $('reg_name').value.trim();
+  const email = $('reg_email').value.trim();
+  const pass = $('reg_password').value.trim();
+  if(!name || !email || !pass){ alert('Fill all fields'); return; }
+
+  // Demo: save to localStorage (replace with fetch to backend)
+  state.user = {name, email};
+  localStorage.setItem('pg_user', JSON.stringify(state.user));
+  alert('Account created (demo).');
+  userLoggedIn();
+});
+*/
+
+function logForm(){
+  event.preventDefault();
+  const email = document.getElementById('login_email').value.trim();
+  const pass = document.getElementById('login_password').value.trim();
+  if(!email || !pass){ alert('Provide credentials'); return; }
+
+  // Demo: check localStorage user (replace with backend login)
+  const saved = JSON.parse(localStorage.getItem('pg_user') || 'null');
+  if(saved && saved.email === email){
+    state.user = saved;
+    userLoggedIn();
+  } else {
+    alert('No matching user (demo). Please register first.');
+  }
+}
+
+/*
+loginForm.addEventListener('submit', e=>{
+  e.preventDefault();
+  const email = $('login_email').value.trim();
+  const pass = $('login_password').value.trim();
+  if(!email || !pass){ alert('Provide credentials'); return; }
+
+  // Demo: check localStorage user (replace with backend login)
+  const saved = JSON.parse(localStorage.getItem('pg_user') || 'null');
+  if(saved && saved.email === email){
+    state.user = saved;
+    userLoggedIn();
+  } else {
+    alert('No matching user (demo). Please register first.');
+  }
+});
+*/
+
+function userLoggedIn(){
+  authModal.classList.add('hidden');
+  dashboard.classList.remove('hidden');
+  btnLogin.classList.add('hidden');
+  btnLogout.classList.remove('hidden');
+  btnProfile.classList.remove('hidden');
+  userName.textContent = state.user.name;
+}
+
+/* logout */
+$('btnLogout').addEventListener('click', ()=>{
+  localStorage.removeItem('pg_user');
+  state.user = null;
+  location.reload();
+});
+
+/* -------------------------
+   Application Form handling
+   Replace with POST to /api/apply (PHP)
+   ------------------------- */
+   function docup(e){
+      //event.preventDefault();
+      const f = e.target.files[0];
+      if(!f) { filePreview.textContent = 'No file selected'; return; }
+      filePreview.textContent = `${f.name} • ${Math.round(f.size/1024)} KB`;
+    }
+
+/*
+docUpload.addEventListener('change', e=>{
+  const f = e.target.files[0];
+  if(!f) { filePreview.textContent = 'No file selected'; return; }
+  filePreview.textContent = `${f.name} • ${Math.round(f.size/1024)} KB`;
+});
+*/
+
+function appliForm(e){
+  event.preventDefault();
+  if(!state.user){ alert('Please login/register first'); return; }
+
+  const course = document.getElementById('course').value.trim();
+  const statement = document.getElementById('statement').value.trim();
+  const file = docUpload.files[0];
+  if(!course || !statement || !file){ alert('Fill all fields and upload document'); return; }
+
+  // For demo: create a base64 placeholder for the uploaded file (not saving file in demo).
+  // In production, send the file via FormData to your PHP endpoint:
+  // fetch('/api/submit_application.php', { method:'POST', body: formData })
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    state.application = {
+      course, statement, fileName: file.name, fileSize: file.size, fileDataUrl: ev.target.result,
+      status: 'Pending'
+    };
+    localStorage.setItem('pg_application', JSON.stringify(state.application));
+    alert('Application submitted (demo).');
+    refreshUI();
+  };
+  reader.readAsDataURL(file);
+}
+
+
+/*
+applicationForm.addEventListener('submit', e=>{
+  e.preventDefault();
+  if(!state.user){ alert('Please login/register first'); return; }
+
+  const course = $('course').value.trim();
+  const statement = $('statement').value.trim();
+  const file = docUpload.files[0];
+  if(!course || !statement || !file){ alert('Fill all fields and upload document'); return; }
+
+  // For demo: create a base64 placeholder for the uploaded file (not saving file in demo).
+  // In production, send the file via FormData to your PHP endpoint:
+  // fetch('/api/submit_application.php', { method:'POST', body: formData })
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    state.application = {
+      course, statement, fileName: file.name, fileSize: file.size, fileDataUrl: ev.target.result,
+      status: 'Pending'
+    };
+    localStorage.setItem('pg_application', JSON.stringify(state.application));
+    alert('Application submitted (demo).');
+    refreshUI();
+  };
+  reader.readAsDataURL(file);
+});
+*/
+
+/* Save Draft */
+function saveDraft(){
+  event.preventDefault();
+  const course = document.getElementById('course').value.trim();
+  const statement = document.getElementById('statement').value.trim();
+  state.application = {course, statement, status: 'Draft', fileName: null};
+  localStorage.setItem('pg_application', JSON.stringify(state.application));
+  alert('Draft saved (demo).');
+  refreshUI();
+}
+
+/*
+$('btnSaveDraft').addEventListener('click', ()=>{
+  const course = $('course').value.trim();
+  const statement = $('statement').value.trim();
+  state.application = {course, statement, status: 'Draft', fileName: null};
+  localStorage.setItem('pg_application', JSON.stringify(state.application));
+  alert('Draft saved (demo).');
+  refreshUI();
+});
+*/
+/* -------------------------
+   Scheduling Interview
+   Replace with POST /api/schedule (PHP)
+   ------------------------- */
+   function schedForm(e){
+    event.preventDefault;
+    if(!state.user){ alert('Login first'); return; }
+    if(!state.application){ alert('Submit application first'); return; }
+
+    const dt = document.getElementById('sched_datetime').value;
+    const tz = document.getElementById('timezone').value;
+    if(!dt){ alert('Pick date & time'); return; }
+
+    state.interview = {
+      datetime: dt,
+      timezone: tz,
+      status: 'Requested',
+      meetingId: 'MEET-' + Math.random().toString(36).slice(2,9)
+    };
+    localStorage.setItem('pg_interview', JSON.stringify(state.interview));
+    alert('Interview requested. The admin will confirm (demo).');
+    refreshUI();
+   }
+
+   /*
+scheduleForm.addEventListener('submit', e=>{
+  e.preventDefault();
+  if(!state.user){ alert('Login first'); return; }
+  if(!state.application){ alert('Submit application first'); return; }
+
+  const dt = $('sched_datetime').value;
+  const tz = $('timezone').value;
+  if(!dt){ alert('Pick date & time'); return; }
+
+  state.interview = {
+    datetime: dt,
+    timezone: tz,
+    status: 'Requested',
+    meetingId: 'MEET-' + Math.random().toString(36).slice(2,9)
+  };
+  localStorage.setItem('pg_interview', JSON.stringify(state.interview));
+  alert('Interview requested. The admin will confirm (demo).');
+  refreshUI();
+});
+*/
+
+/* -------------------------
+   Join Interview (starts local camera)
+   Real WebRTC must also handle signaling (via your PHP WebSocket server: Ratchet/Swoole)
+   ------------------------- */
+   async function btnJoinInt(){
+    if(!state.interview){ alert('No scheduled interview'); return; }
+      // show interview room
+      interviewRoom.classList.remove('hidden');
+      // start camera & mic
+      try {
+        state.mediaStream = await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+        localVideo.srcObject = state.mediaStream;
+        // NOTE: real remote video is set when your signaling and peer connection are implemented.
+        statInterview.textContent = 'In Interview';
+        statInterviewDetail.textContent = 'You are in a live session (demo)';
+        // Enable transcription buttons
+        btnStartSpeech.disabled = false;
+        btnSaveTranscript.disabled = false;
+      } catch(err){
+        alert('Unable to start camera/mic: ' + err.message);
+      }
+   }
+
+   /*
+btnJoinInterview.addEventListener('click', async ()=>{
+  if(!state.interview){ alert('No scheduled interview'); return; }
+  // show interview room
+  interviewRoom.classList.remove('hidden');
+  // start camera & mic
+  try {
+    state.mediaStream = await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+    localVideo.srcObject = state.mediaStream;
+    // NOTE: real remote video is set when your signaling and peer connection are implemented.
+    statInterview.textContent = 'In Interview';
+    statInterviewDetail.textContent = 'You are in a live session (demo)';
+    // Enable transcription buttons
+    btnStartSpeech.disabled = false;
+    btnSaveTranscript.disabled = false;
+  } catch(err){
+    alert('Unable to start camera/mic: ' + err.message);
+  }
+});
+*/
+
+/* End call */
+function btnEndC(){
+  if(state.mediaStream){
+    state.mediaStream.getTracks().forEach(t=>t.stop());
+    state.mediaStream = null;
+  }
+  localVideo.srcObject = null;
+  interviewRoom.classList.add('hidden');
+  statInterview.textContent = 'Interview Ended';
+  statInterviewDetail.textContent = 'Await administrator decision';
+}
+
+/*
+btnEndCall.addEventListener('click', ()=>{
+  if(state.mediaStream){
+    state.mediaStream.getTracks().forEach(t=>t.stop());
+    state.mediaStream = null;
+  }
+  localVideo.srcObject = null;
+  interviewRoom.classList.add('hidden');
+  statInterview.textContent = 'Interview Ended';
+  statInterviewDetail.textContent = 'Await administrator decision';
+});
+*/
+
+/* -------------------------
+   Live transcription (Web Speech API fallback/demo)
+   - This is client-side only; for production you should stream audio to your transcription service
+   ------------------------- */
+function isSpeechSupported(){
+  return ('webkitSpeechRecognition' in window) || ('SpeechRecognition' in window);
+}
+
+function btnStartSp(){
+  if(!isSpeechSupported()){
+    alert('This browser does not support Web Speech API. For production use server-side transcription (Google/AWS/Whisper).');
+    return;
+  }
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recog = new SpeechRecognition();
+  recog.lang = 'en-US'; // change as needed
+  recog.interimResults = true;
+  recog.continuous = true;
+
+  let buffer = '';
+  transcriptBox.innerHTML = ''; // clear
+
+  recog.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; ++i) {
+      const text = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        buffer += `<p><strong>Speaker:</strong> ${text}</p>`;
+        // Save to transcript state as it grows
+        state.transcript = (state.transcript || '') + '\n' + text;
+        localStorage.setItem('pg_transcript', state.transcript);
+      } else {
+        interim += text;
+      }
+    }
+    transcriptBox.innerHTML = buffer + (interim ? `<p style="opacity:0.7">${interim}</p>` : '');
+    transcriptEmpty.classList.add('hidden');
+  };
+
+  recog.onerror = (e) => {
+    console.warn('Speech recognition error', e);
+  };
+
+  recog.onend = () => {
+    btnStartSpeech.disabled = false;
+    btnStopSpeech.disabled = true;
+    state.recognizing = false;
+  };
+
+  recog.start();
+  state.recognition = recog;
+  state.recognizing = true;
+  btnStartSpeech.disabled = true;
+  btnStopSpeech.disabled = false;
+}
+
+
+/*
+btnStartSpeech.addEventListener('click', ()=>{
+  if(!isSpeechSupported()){
+    alert('This browser does not support Web Speech API. For production use server-side transcription (Google/AWS/Whisper).');
+    return;
+  }
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recog = new SpeechRecognition();
+  recog.lang = 'en-US'; // change as needed
+  recog.interimResults = true;
+  recog.continuous = true;
+
+  let buffer = '';
+  transcriptBox.innerHTML = ''; // clear
+
+  recog.onresult = (event) => {
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; ++i) {
+      const text = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        buffer += `<p><strong>Speaker:</strong> ${text}</p>`;
+        // Save to transcript state as it grows
+        state.transcript = (state.transcript || '') + '\n' + text;
+        localStorage.setItem('pg_transcript', state.transcript);
+      } else {
+        interim += text;
+      }
+    }
+    transcriptBox.innerHTML = buffer + (interim ? `<p style="opacity:0.7">${interim}</p>` : '');
+    transcriptEmpty.classList.add('hidden');
+  };
+
+  recog.onerror = (e) => {
+    console.warn('Speech recognition error', e);
+  };
+
+  recog.onend = () => {
+    btnStartSpeech.disabled = false;
+    btnStopSpeech.disabled = true;
+    state.recognizing = false;
+  };
+
+  recog.start();
+  state.recognition = recog;
+  state.recognizing = true;
+  btnStartSpeech.disabled = true;
+  btnStopSpeech.disabled = false;
+});
+*/
+
+
+function btnStopSp(){
+  if(state.recognition){
+    state.recognition.stop();
+    state.recognition = null;
+  }
+}
+
+/*
+btnStopSpeech.addEventListener('click', ()=>{
+  if(state.recognition){
+    state.recognition.stop();
+    state.recognition = null;
+  }
+});
+*/
+
+/* Save transcript: POST to your PHP endpoint to persist (e.g., /api/save_transcript.php) */
+function btnSaveTrans(){
+  if(!state.transcript){
+    alert('No transcript to save yet');
+    return;
+  }
+  // Demo: save in localStorage. Replace with fetch to your backend:
+  // fetch('/api/save_transcript.php', { method:'POST', body: JSON.stringify({interviewId:..., transcript: state.transcript}) })
+  localStorage.setItem('pg_transcript', state.transcript);
+  alert('Transcript saved locally (demo). In production, send to backend.');
+  statTranscript.textContent = 'Available';
+  btnViewTranscript.disabled = false;
+}
+
+
+/*
+btnSaveTranscript.addEventListener('click', ()=>{
+  if(!state.transcript){
+    alert('No transcript to save yet');
+    return;
+  }
+  // Demo: save in localStorage. Replace with fetch to your backend:
+  // fetch('/api/save_transcript.php', { method:'POST', body: JSON.stringify({interviewId:..., transcript: state.transcript}) })
+  localStorage.setItem('pg_transcript', state.transcript);
+  alert('Transcript saved locally (demo). In production, send to backend.');
+  statTranscript.textContent = 'Available';
+  btnViewTranscript.disabled = false;
+});
+*/
+
+/* View transcript */
+function btnViewTrans(){
+  const t = localStorage.getItem('pg_transcript') || state.transcript;
+  if(!t){ alert('No transcript yet'); return; }
+  // show in dialog or new window
+  const w = window.open('', '_blank', 'width=700,height=600,scrollbars=yes');
+  w.document.write('<pre style="white-space:pre-wrap;font-family:system-ui;padding:20px;">'+ (t || 'No transcript') + '</pre>');
+}
+
+/*
+btnViewTranscript.addEventListener('click', ()=>{
+  const t = localStorage.getItem('pg_transcript') || state.transcript;
+  if(!t){ alert('No transcript yet'); return; }
+  // show in dialog or new window
+  const w = window.open('', '_blank', 'width=700,height=600,scrollbars=yes');
+  w.document.write('<pre style="white-space:pre-wrap;font-family:system-ui;padding:20px;">'+ (t || 'No transcript') + '</pre>');
+});
+*/
+
+/* Download application as simple PDF simulation (client-side) */
+function btnDownloadA(){
+  if(!state.application){ alert('No application found'); return; }
+  const html = `
+    <html><head><title>Application</title></head>
+    <body>
+      <h2>Application — ${state.user.name}</h2>
+      <p><strong>Course:</strong> ${state.application.course}</p>
+      <p><strong>Statement:</strong><br>${state.application.statement}</p>
+      <p><strong>File:</strong> ${state.application.fileName || 'n/a'}</p>
+    </body></html>`;
+  const blob = new Blob([html], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'application.html';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/*
+btnDownloadApp.addEventListener('click', ()=>{
+  if(!state.application){ alert('No application found'); return; }
+  const html = `
+    <html><head><title>Application</title></head>
+    <body>
+      <h2>Application — ${state.user.name}</h2>
+      <p><strong>Course:</strong> ${state.application.course}</p>
+      <p><strong>Statement:</strong><br>${state.application.statement}</p>
+      <p><strong>File:</strong> ${state.application.fileName || 'n/a'}</p>
+    </body></html>`;
+  const blob = new Blob([html], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'application.html';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+*/
+
+/* -------------------------
+   UI refresh
+   ------------------------- */
+function refreshUI(){
+  // Application status
+  if(state.application){
+    statStatus.textContent = state.application.status || 'Pending';
+    statDetail.textContent = `${state.application.course || '—'} • ${state.application.fileName || 'No file'}`;
+    if(state.application.status === 'Approved'){
+      statStatus.classList.add('approved');
+    }
+  } else {
+    statStatus.textContent = 'Not Submitted';
+    statDetail.textContent = 'No active application';
+  }
+
+  if(state.interview){
+    statInterview.textContent = state.interview.status || 'Scheduled';
+    statInterviewDetail.textContent = `At ${state.interview.datetime} (${state.interview.timezone}) • ID: ${state.interview.meetingId}`;
+    $('btnJoinInterview').disabled = false;
+    interviewMeta.textContent = `Meeting ID: ${state.interview.meetingId} • ${state.interview.datetime} (${state.interview.timezone})`;
+  } else {
+    statInterview.textContent = 'No Interview';
+    statInterviewDetail.textContent = '—';
+    $('btnJoinInterview').disabled = true;
+  }
+
+  if(state.transcript){
+    statTranscript.textContent = 'Available';
+    btnViewTranscript.disabled = false;
+  } else {
+    statTranscript.textContent = '—';
+    btnViewTranscript.disabled = true;
+  }
+}
+
+/* -------------------------
+   Notes for Backend Integration
+   (Replace demo localStorage calls with fetch() to PHP endpoints)
+   Example:
+     const fd = new FormData();
+     fd.append('name', state.user.name);
+     fd.append('email', state.user.email);
+     fd.append('file', docUpload.files[0]);
+     fetch('/api/submit_application.php', { method:'POST', body: fd })
+       .then(res => res.json()).then(...)
+
+   Signaling for WebRTC:
+     - You'll need a PHP WebSocket signaling server (Ratchet or Swoole).
+     - Client should send offer/answer/ICE to signaling server and create RTCPeerConnection.
+     - remoteVideo.srcObject = remoteStream when tracks arrive.
+
+   Transcription in production:
+     - Stream audio to server or use a cloud real-time API (Google, AWS, Deepgram).
+     - Save final transcript to DB with interview ID.
+
+   Security:
+     - Use HTTPS.
+     - Authenticate API endpoints (JWT/session).
+     - Validate and scan uploaded files on server.
+   ------------------------- */
+
+</script>
+</body>
+</html>

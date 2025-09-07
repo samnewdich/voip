@@ -1,0 +1,8 @@
+{
+    "require": {
+        "zircote/swagger-php": "^4.11",
+        "doctrine/annotations": "^2.0",
+        "firebase/php-jwt": "^6.4",
+        "cboden/ratchet": "^0.4.4"
+    }
+}

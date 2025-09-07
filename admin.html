@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admission Officer Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f9f9f9; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+    th { background: #6c3ad7; color: white; }
+    button { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; }
+    .view { background: #6c3ad7; color: white; }
+    .join { background: #28a745; color: white; }
+  </style>
+</head>
+<body>
+  <h2>Admission Officer Dashboard</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Applicant Name</th>
+        <th>Email</th>
+        <th>Academic Background</th>
+        <th>Interview Time</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="applicantsTable">
+      <!-- Filled dynamically from PHP/MySQL -->
+      <tr>
+        <td>Victor Jimmy</td>
+        <td>myemail@gmail.com</td>
+        <td>BSc Computer Science</td>
+        <td>2025-09-10 10:00 AM</td>
+        <td>
+          <button class="view">View</button>
+          <button class="join" onclick="joinInterview('john')">Join Interview</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <script>
+    function joinInterview(applicantId) {
+      // Redirect interviewer to WebRTC interview page
+      window.location.href = "interview-old.php?role=interviewer&id=123";
+    }
+  </script>
+</body>
+</html>

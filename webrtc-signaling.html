@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>VoIP Interview - Applicant</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f9f9f9; padding: 20px; }
+    video { width: 45%; border: 2px solid #6c3ad7; border-radius: 10px; margin: 10px; }
+    #videos { display: flex; justify-content: center; flex-wrap: wrap; }
+    button { padding: 10px 15px; margin: 10px; border: none; border-radius: 5px;
+             background: #6c3ad7; color: white; cursor: pointer; }
+    button:hover { background: #5a2fc2; }
+  </style>
+</head>
+<body>
+  <h2>Applicant Interview (WebRTC)</h2>
+  <div id="videos">
+    <video id="localVideo" autoplay muted playsinline></video>
+    <video id="remoteVideo" autoplay playsinline></video>
+  </div>
+  <button id="startCall">Start Interview</button>
+  <button id="hangup">Hang Up</button>
+
+  <script>
+    let localStream, peerConnection, ws;
+    const localVideo = document.getElementById("localVideo");
+    const remoteVideo = document.getElementById("remoteVideo");
+
+    const signalingServer = "ws://localhost:8080"; // Your Ratchet PHP WS server
+    const config = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+    // Connect to WebSocket Signaling Server
+    ws = new WebSocket(signalingServer);
+
+    ws.onopen = () => console.log("Connected to signaling server.");
+    ws.onmessage = async (msg) => {
+      const data = JSON.parse(msg.data);
+
+      switch (data.type) {
+        case "offer":
+          await handleOffer(data.offer);
+          break;
+        case "answer":
+          await handleAnswer(data.answer);
+          break;
+        case "candidate":
+          await handleCandidate(data.candidate);
+          break;
+      }
+    };
+
+    async function startCall() {
+      // Get user media (mic + cam)
+      localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      localVideo.srcObject = localStream;
+
+      peerConnection = new RTCPeerConnection(config);
+
+      // Stream local tracks to PeerConnection
+      localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+
+      // Handle remote stream
+      peerConnection.ontrack = (event) => {
+        remoteVideo.srcObject = event.streams[0];
+      };
+
+      // Handle ICE Candidates
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate) {
+          ws.send(JSON.stringify({ type: "candidate", candidate: event.candidate }));
+        }
+      };
+
+      // Create Offer
+      const offer = await peerConnection.createOffer();
+      await peerConnection.setLocalDescription(offer);
+
+      ws.send(JSON.stringify({ type: "offer", offer }));
+    }
+
+    async function handleOffer(offer) {
+      peerConnection = new RTCPeerConnection(config);
+
+      // Attach local stream if not already
+      if (!localStream) {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        localVideo.srcObject = localStream;
+        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+      }
+
+      peerConnection.ontrack = (event) => {
+        remoteVideo.srcObject = event.streams[0];
+      };
+
+      peerConnection.onicecandidate = (event) => {
+        if (event.candidate) {
+          ws.send(JSON.stringify({ type: "candidate", candidate: event.candidate }));
+        }
+      };
+
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+
+      const answer = await peerConnection.createAnswer();
+      await peerConnection.setLocalDescription(answer);
+
+      ws.send(JSON.stringify({ type: "answer", answer }));
+    }
+
+    async function handleAnswer(answer) {
+      await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+    }
+
+    async function handleCandidate(candidate) {
+      try {
+        await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch (e) {
+        console.error("Error adding ICE candidate", e);
+      }
+    }
+
+    document.getElementById("startCall").onclick = startCall;
+    document.getElementById("hangup").onclick = () => {
+      peerConnection.close();
+      ws.close();
+      console.log("Call ended.");
+    };
+  </script>
+</body>
+</html>
